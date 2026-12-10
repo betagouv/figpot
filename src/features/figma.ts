@@ -31,6 +31,8 @@ import {
 import { readBigJsonResponse, streamedResponse } from '@figpot/src/clients/workaround';
 import { DocumentOptionsType, ExcludePatternsType, ReplaceFontPatternType } from '@figpot/src/features/document';
 import { MainCopies, buildMainCopies } from '@figpot/src/features/mainCopies';
+import { translateFontStyle } from '@figpot/src/features/translators/text/properties/translateFontStyle';
+import { translateFontWeight } from '@figpot/src/features/translators/text/properties/translateFontWeight';
 import { translateScope } from '@figpot/src/features/translators/tokens/translateScope';
 import type { FigmaVariablesData } from '@figpot/src/features/translators/tokens/translateTokens';
 import { workaroundAssert as assert } from '@figpot/src/utils/assert';
@@ -601,7 +603,7 @@ export function collectTextPathRefs(tree: GetFileResponse): TextPathRef[] {
   return refs;
 }
 
-// Reverse of the suffix→weight table in `translateFontWeight`: given a weight + style, produce a PostScript suffix that `extractFontFamilySuffix` will recognize
+// Style names of each weight (as Figma names them, without spaces), read back by `translateFontWeight` and `extractFontFamilySuffix`
 const FONT_WEIGHT_POST_SCRIPT_SUFFIX: Record<number, { normal: string; italic: string }> = {
   100: { normal: 'Thin', italic: 'ThinItalic' },
   200: { normal: 'ExtraLight', italic: 'ExtraLightItalic' },
@@ -630,15 +632,18 @@ export function patchFontFamily(fontSettings: TypeStyle, replaceFontPatterns: Re
     fontSettings.fontFamily = replaceFontPattern.set;
 
     // Allow forcing a weight/style so a Figma single-weight variant (e.g. "Arial-Black" at 900) can land on a differently-registered Penpot font (e.g. "Arial Black" at 400)
-    if (replaceFontPattern.setStyle !== undefined) {
-      fontSettings.italic = replaceFontPattern.setStyle === 'italic';
-    }
-    if (replaceFontPattern.setWeight !== undefined) {
-      fontSettings.fontWeight = replaceFontPattern.setWeight;
-      // `translateFontWeight` ignores `fontWeight` and derives the weight from the PostScript suffix, so we also synthesize a PostScript name whose suffix maps back to the forced weight
-      const postScriptSuffix = FONT_WEIGHT_POST_SCRIPT_SUFFIX[replaceFontPattern.setWeight]?.[fontSettings.italic === true ? 'italic' : 'normal'];
-      if (postScriptSuffix) {
-        fontSettings.fontPostScriptName = postScriptSuffix;
+    if (replaceFontPattern.setWeight !== undefined || replaceFontPattern.setStyle !== undefined) {
+      // Read before rewriting the style name, which may be the only italic hint when Figma does not set `italic`
+      const style = replaceFontPattern.setStyle ?? translateFontStyle(fontSettings);
+      const weight = replaceFontPattern.setWeight ?? Number(translateFontWeight(fontSettings));
+      // `translateFontWeight` reads the style name first, then the PostScript suffix, so both are rewritten to match the forced weight and style
+      const styleName = FONT_WEIGHT_POST_SCRIPT_SUFFIX[weight]?.[style];
+
+      fontSettings.italic = style === 'italic';
+      fontSettings.fontWeight = weight;
+      if (styleName) {
+        fontSettings.fontStyle = styleName;
+        fontSettings.fontPostScriptName = styleName;
       }
     }
 

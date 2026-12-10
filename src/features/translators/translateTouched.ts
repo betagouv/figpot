@@ -79,6 +79,9 @@ export const syncAttributes: SyncAttributes = {
   clipsContent: ['mask-group'],
   maskType: ['mask-group'],
   constraints: ['constraints-group'],
+  // Penpot syncs `fixed-scroll` with the constraints
+  scrollBehavior: ['constraints-group'],
+  isFixed: ['constraints-group'],
   booleanOperation: ['bool-group'],
   exportSettings: ['exports-group'],
   gridStyleId: ['grids-group'],

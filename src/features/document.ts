@@ -128,7 +128,7 @@ function formatSecondsHuman(totalSeconds: number): string {
 export const FigmaToPenpotMapping = z.map(z.string(), z.string());
 export type FigmaToPenpotMappingType = z.infer<typeof FigmaToPenpotMapping>;
 
-export type LitePageNode = Pick<PenpotDocument['data']['pagesIndex'][0], 'id' | 'name' | 'background'> & { _apiType: 'page' };
+export type LitePageNode = Pick<PenpotDocument['data']['pagesIndex'][0], 'id' | 'name' | 'background' | 'flows'> & { _apiType: 'page' };
 export type LiteNode = PenpotNode & {
   _apiType: 'node';
   _realPageParentId: string | null; // Needed since main frame inside a page has as parent itself (which complicates things for our graph usage)
@@ -1350,6 +1350,31 @@ function sortedItems(items: string[]): string[] {
   return [...items].sort();
 }
 
+// Penpot sets flows one by one, a removed flow is set without parameters
+export function getFlowsOperations(
+  pageId: string,
+  beforeFlows: LitePageNode['flows'],
+  afterFlows: LitePageNode['flows']
+): appCommonFilesChanges$changeWithoutUnknown[] {
+  const operations: appCommonFilesChanges$changeWithoutUnknown[] = [];
+
+  for (const [flowId, flow] of Object.entries(afterFlows ?? {})) {
+    const beforeFlow = beforeFlows?.[flowId];
+
+    if (!beforeFlow || beforeFlow.name !== flow.name || beforeFlow.startingFrame !== flow.startingFrame) {
+      operations.push({ type: 'set-flow', pageId: pageId, id: flowId, params: { id: flowId, name: flow.name, startingFrame: flow.startingFrame } });
+    }
+  }
+
+  for (const flowId of Object.keys(beforeFlows ?? {})) {
+    if (!afterFlows?.[flowId]) {
+      operations.push({ type: 'set-flow', pageId: pageId, id: flowId, params: null });
+    }
+  }
+
+  return operations;
+}
+
 export function getDifferences(currentTree: PenpotDocument, newTree: PenpotDocument, options: DifferencesOptions = {}): Differences {
   const newDocumentName = currentTree.name !== newTree.name ? newTree.name : undefined;
   const newMediasToUpload: string[] = [];
@@ -1368,6 +1393,7 @@ export function getDifferences(currentTree: PenpotDocument, newTree: PenpotDocum
       id: currentPageNode.id,
       name: currentPageNode.name,
       background: currentPageNode.background,
+      flows: currentPageNode.flows,
     } as LitePageNode);
 
     for (const currentNode of Object.values(currentPageNode.objects)) {
@@ -1456,6 +1482,7 @@ export function getDifferences(currentTree: PenpotDocument, newTree: PenpotDocum
       id: newPageNode.id,
       name: newPageNode.name,
       background: newPageNode.background,
+      flows: newPageNode.flows,
     };
 
     flattenNewGlobalTree.set(litePageNode.id, litePageNode);
@@ -1760,7 +1787,7 @@ export function getDifferences(currentTree: PenpotDocument, newTree: PenpotDocum
       assert(item.after.id);
 
       if (item.after._apiType === 'page') {
-        const { _apiType, id, name, background } = item.after; // Instruction to omit some properties
+        const { _apiType, id, name, background, flows } = item.after; // Instruction to omit some properties
 
         operations.push({
           type: 'add-page',
@@ -1776,6 +1803,9 @@ export function getDifferences(currentTree: PenpotDocument, newTree: PenpotDocum
             background: background,
           });
         }
+
+        // Flows start from boards, so setting them once all nodes are created
+        delayedOperations.push(...getFlowsOperations(id, undefined, flows));
       } else if (item.after._apiType === 'node') {
         if (isPageRootFrame(item.after)) {
           const { _apiType, _realPageParentId, _pageId, frameId, id, parentId, ...propertiesObj } = item.after; // Instruction to omit some properties
@@ -1809,6 +1839,11 @@ export function getDifferences(currentTree: PenpotDocument, newTree: PenpotDocum
           name: item.after.name,
           background: item.after.background,
         });
+
+        // Flows start from boards, so setting them once all nodes are created
+        delayedOperations.push(
+          ...getFlowsOperations(item.after.id, item.before._apiType === 'page' ? item.before.flows : undefined, item.after.flows)
+        );
       } else if (item.after._apiType === 'node') {
         const {
           _apiType,

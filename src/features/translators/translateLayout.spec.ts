@@ -40,6 +40,11 @@ describe('translateLayoutGap()', () => {
     expect(translateLayoutGap('VERTICAL', 8, false, 16)).toEqual({ rowGap: 8, columnGap: 16 });
   });
 
+  it('sets negative spacings to 0 since Penpot rejects them', () => {
+    expect(translateLayoutGap('VERTICAL', -224, false, -8)).toEqual({ rowGap: 0, columnGap: 0 });
+    expect(translateLayoutGap('HORIZONTAL', -29)).toEqual({ rowGap: 0, columnGap: 0 });
+  });
+
   it('keeps the spacing between wrapped lines when the items are spread', () => {
     expect(translateLayoutGap('HORIZONTAL', 8, true, 16)).toEqual({ rowGap: 16, columnGap: 0 });
   });

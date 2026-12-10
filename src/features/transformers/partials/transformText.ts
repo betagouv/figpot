@@ -2,6 +2,7 @@ import { TextNode } from '@figpot/src/clients/figma';
 import { transformFills } from '@figpot/src/features/transformers/partials/transformFills';
 import { List } from '@figpot/src/features/translators/text/paragraph/List';
 import { TextSegment } from '@figpot/src/features/translators/text/paragraph/translateParagraphProperties';
+import { isItalicStyleName } from '@figpot/src/features/translators/text/properties/translateFontWeight';
 import { translateGrowType } from '@figpot/src/features/translators/text/properties/translateGrowType';
 import { translateVerticalAlign } from '@figpot/src/features/translators/text/properties/translateVerticalAlign';
 import { dropTrailingLetterSpacing, transformTextStyle, translateTextSegments } from '@figpot/src/features/translators/text/translateTextSegments';
@@ -32,13 +33,15 @@ function extractTextSegments(node: TextNode): Paragraph[] {
           ...(node.styleOverrideTable[currentStyleIndex]
             ? {
                 ...node.styleOverrideTable[currentStyleIndex],
-                // The `italic` property is not passed in overrides when it's not, we can only rely on font change to guess that
+                // The `italic` property is not passed in overrides when it's not, so when the font changes we rely on its style name
                 italic:
-                  node.styleOverrideTable[currentStyleIndex].fontPostScriptName !== undefined &&
-                  node.styleOverrideTable[currentStyleIndex].fontPostScriptName !== node.style.fontPostScriptName &&
-                  node.styleOverrideTable[currentStyleIndex].italic === undefined
-                    ? false
-                    : node.styleOverrideTable[currentStyleIndex].italic ?? node.style.italic,
+                  node.styleOverrideTable[currentStyleIndex].italic ??
+                  (node.styleOverrideTable[currentStyleIndex].fontStyle !== undefined
+                    ? isItalicStyleName(node.styleOverrideTable[currentStyleIndex].fontStyle)
+                    : node.styleOverrideTable[currentStyleIndex].fontPostScriptName !== undefined &&
+                        node.styleOverrideTable[currentStyleIndex].fontPostScriptName !== node.style.fontPostScriptName
+                      ? false
+                      : node.style.italic),
               }
             : {}),
         },

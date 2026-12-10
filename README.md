@@ -89,6 +89,20 @@ Due to this, our advices would be:
 1. If you intend to make the Penpot file a mirror of the Figma's one, never enable any token set (not even once)
 2. If you are migrating to Penpot, feel free to enable token sets and if the new design mismatches Figma's version, just adapt directly the Penpot file
 
+## Prototypes
+
+Figma prototype interactions and flows are transferred to Penpot. Only top-level frames (directly on a page or inside a section) are shown as screens in the Penpot view mode, as in Figma, other boards are hidden from it unless an interaction or a flow leads to them.
+
+Some Figma features have no Penpot equivalent. They are approximated or ignored, and a summary is displayed at the end of the transformation:
+
+- Component variant changes (interactive components), "scroll to" actions, variables and conditions are ignored
+- Keyboard triggers are ignored, the "drag" and "mouse up" ones become clicks, and the delay of "mouse enter" and "mouse leave" triggers is ignored
+- Smart animate becomes a dissolve, and the "back" and spring easings their closest Penpot easing
+- The Figma API does not give the overlay settings of frames, so overlays are centered, without background and not closed when clicking outside them, unless their position is manual (adjust them in Penpot if needed)
+- A "swap" from an overlay closes it and opens the destination as a new overlay, from a screen it navigates (kept in the history)
+- "While hovering" and "while pressing" navigations do not go back when the hover or the press ends (overlays do)
+- Sticky layers scroll with the screen, and the content overflowing a frame cannot be scrolled
+
 ## Frequently Asked Questions
 
 ### Some library variables are missing (aliases dropped, modes without values)?
@@ -114,6 +128,8 @@ You may ask why not passing all Figma files as documents instead of libraries...
 ### Some Figma information seems lost during the transfer?
 
 Make sure the Figma file you try to synchronize is in one of your workspace, otherwise the Figma access token won't be able to retrieve extra information like components or styles for colors and typographies.
+
+Penpot does not support negative gaps in layouts (used in Figma to make items overlap), they are set to 0 like Penpot does when applying a token, so those items are spaced out once Penpot lays them out again.
 
 It's also possible either this plugin does not implement the conversion yet, or that Penpot does not support this feature. In both cases, you are welcome to open an issue on the appropriate repository.
 

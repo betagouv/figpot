@@ -1,5 +1,6 @@
 import { CanvasNode } from '@figpot/src/clients/figma';
 import { transformChildrenWithParentId } from '@figpot/src/features/transformers/partials/transformChildren';
+import { transformFlows } from '@figpot/src/features/transformers/partials/transformInteractions';
 import { formatPageRootFrameId, registerId, translateId } from '@figpot/src/features/translators/translateId';
 import { PenpotPage } from '@figpot/src/models/entities/penpot/page';
 import { PageRegistry } from '@figpot/src/models/entities/registry';
@@ -113,6 +114,9 @@ export function transformPageNode(registry: PageRegistry, figmaNode: CanvasNode)
 
     page.objects[penpotPageNode.id] = penpotPageNode;
   }
+
+  // Flows start from boards, so once all of them are transformed
+  page.flows = transformFlows(registry, figmaNode, page);
 
   return page;
 }

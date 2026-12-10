@@ -129,6 +129,8 @@ You may ask why not passing all Figma files as documents instead of libraries...
 
 Make sure the Figma file you try to synchronize is in one of your workspace, otherwise the Figma access token won't be able to retrieve extra information like components or styles for colors and typographies.
 
+Penpot does not support negative gaps in layouts (used in Figma to make items overlap), they are set to 0 like Penpot does when applying a token, so those items are spaced out once Penpot lays them out again.
+
 It's also possible either this plugin does not implement the conversion yet, or that Penpot does not support this feature. In both cases, you are welcome to open an issue on the appropriate repository.
 
 ### What is the purpose of the hydratation step?

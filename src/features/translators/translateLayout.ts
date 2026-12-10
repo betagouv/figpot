@@ -40,6 +40,11 @@ export function translateLayoutGapType(layoutMode: FigmaLayoutMode, itemSpacing:
   return 'multiple';
 }
 
+// Figma accepts negative gaps to make items overlap, whereas Penpot rejects them (as when applying a token, they are set to 0)
+export function translateGapValue(value: number): number {
+  return Math.max(0, value);
+}
+
 /**
  * The gap along the layout direction is `itemSpacing` (none when the items are spread), and the gap between the lines of a
  * wrapping layout is `counterAxisSpacing` (none when the lines are spread, Figma ignores it then)
@@ -50,11 +55,12 @@ export function translateLayoutGap(
   auto: boolean = false,
   counterAxisSpacing: number = 0
 ): LayoutGap {
-  const mainGap = auto ? 0 : itemSpacing;
+  const mainGap = auto ? 0 : translateGapValue(itemSpacing);
+  const linesGap = translateGapValue(counterAxisSpacing);
 
   return {
-    rowGap: layoutMode === 'VERTICAL' ? mainGap : counterAxisSpacing,
-    columnGap: layoutMode === 'HORIZONTAL' ? mainGap : counterAxisSpacing,
+    rowGap: layoutMode === 'VERTICAL' ? mainGap : linesGap,
+    columnGap: layoutMode === 'HORIZONTAL' ? mainGap : linesGap,
   };
 }
 

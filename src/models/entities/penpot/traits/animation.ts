@@ -1,23 +1,27 @@
+export type EasingType = 'linear' | 'ease' | 'ease-in' | 'ease-out' | 'ease-in-out';
+
+export type Direction = 'right' | 'left' | 'up' | 'down';
+
 type AnimationDissolve = {
   animationType: 'dissolve';
   duration: number;
-  easing: 'linear' | 'ease' | 'ease-in' | 'ease-out' | 'ease-in-out';
+  easing: EasingType;
 };
 
 type AnimationSlide = {
   animationType: 'slide';
   duration: number;
-  easing: 'linear' | 'ease' | 'ease-in' | 'ease-out' | 'ease-in-out';
+  easing: EasingType;
   way: 'in' | 'out';
-  direction: 'right' | 'left' | 'up' | 'down';
+  direction: Direction;
   offsetEffect: boolean;
 };
 
 type AnimationPush = {
   animationType: 'push';
   duration: number;
-  easing: 'linear' | 'ease' | 'ease-in' | 'ease-out' | 'ease-in-out';
-  direction: 'right' | 'left' | 'up' | 'down';
+  easing: EasingType;
+  direction: Direction;
 };
 
 export type Animation = AnimationDissolve | AnimationSlide | AnimationPush;

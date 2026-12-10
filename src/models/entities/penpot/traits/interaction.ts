@@ -2,58 +2,54 @@ import { Animation } from '@figpot/src/models/entities/penpot/traits/animation';
 import { Point } from '@figpot/src/models/entities/penpot/traits/point';
 import { Uuid } from '@figpot/src/models/entities/penpot/traits/uuid';
 
-type EventType = 'click' | 'mouse-press' | 'mouse-over' | 'mouse-enter' | 'mouse-leave' | 'after-delay';
+export type EventType = 'click' | 'mouse-press' | 'mouse-over' | 'mouse-enter' | 'mouse-leave' | 'after-delay';
 
 type OverlayPosType = 'manual' | 'center' | 'top-left' | 'top-right' | 'top-center' | 'bottom-left' | 'bottom-right' | 'bottom-center';
 
-type InteractionNavigate = {
-  actionType: 'navigate';
+// `delay` (milliseconds) is only used by the `after-delay` event. Like Penpot, `destination`, `positionRelativeTo` and `preserveScroll`
+// are set on all interactions even when the action does not use them (`null` destination, the source shape as reference)
+type InteractionBase = {
   eventType: EventType;
-  destination?: Uuid;
+  delay?: number;
+  destination?: Uuid | null;
+  positionRelativeTo?: Uuid | null;
   preserveScroll?: boolean;
+};
+
+type InteractionNavigate = InteractionBase & {
+  actionType: 'navigate';
   animation?: Animation;
 };
 
-type InteractionOpenOverlay = {
+type InteractionOpenOverlay = InteractionBase & {
   actionType: 'open-overlay';
-  eventType: EventType;
   overlayPosition?: Point;
   overlayPosType?: OverlayPosType;
-  destination?: Uuid;
   closeClickOutside?: boolean;
   backgroundOverlay?: boolean;
   animation?: Animation;
-  positionRelativeTo?: Uuid;
 };
 
-type InteractionToggleOverlay = {
+type InteractionToggleOverlay = InteractionBase & {
   actionType: 'toggle-overlay';
-  eventType: EventType;
   overlayPosition?: Point;
   overlayPosType?: OverlayPosType;
-  destination?: Uuid;
   closeClickOutside?: boolean;
   backgroundOverlay?: boolean;
   animation?: Animation;
-  positionRelativeTo?: Uuid;
 };
 
-type InteractionCloseOverlay = {
+type InteractionCloseOverlay = InteractionBase & {
   actionType: 'close-overlay';
-  eventType: EventType;
-  destination?: Uuid;
   animation?: Animation;
-  positionRelativeTo?: Uuid;
 };
 
-type InteractionPrevScreen = {
+type InteractionPrevScreen = InteractionBase & {
   actionType: 'prev-screen';
-  eventType: EventType;
 };
 
-type InteractionOpenUrl = {
+type InteractionOpenUrl = InteractionBase & {
   actionType: 'open-url';
-  eventType: EventType;
   url: string;
 };
 

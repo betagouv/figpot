@@ -333,7 +333,14 @@ export async function writePenpotArchive(outputPath: string, archive: PenpotArch
     for (const [index, pageId] of pageIds.entries()) {
       const page = pages.get(pageId);
 
-      addJson(`${filePath}/pages/${pageId}.json`, { id: pageId, name: page?.name, background: page?.background, index });
+      addJson(`${filePath}/pages/${pageId}.json`, {
+        id: pageId,
+        name: page?.name,
+        background: page?.background,
+        index,
+        // Prototype flows, keyed by their identifier
+        ...(page?.flows && Object.keys(page.flows as object).length > 0 ? { flows: page.flows } : {}),
+      });
     }
 
     if (Object.keys(tokensData.tokenSets ?? {}).length > 0) {

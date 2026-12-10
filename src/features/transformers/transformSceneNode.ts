@@ -1,5 +1,6 @@
 import { EllipseNode, Transform, VectorNode } from '@figpot/src/clients/figma';
 import { dropUnstrokedWidthTokens, transformAppliedTokens } from '@figpot/src/features/transformers/partials/transformAppliedTokens';
+import { transformInteractions } from '@figpot/src/features/transformers/partials/transformInteractions';
 import { transformBooleanNode } from '@figpot/src/features/transformers/transformBooleanNode';
 import { transformComponentNode } from '@figpot/src/features/transformers/transformComponentNode';
 import { transformComponentSetNode } from '@figpot/src/features/transformers/transformComponentSetNode';
@@ -95,6 +96,9 @@ export function transformSceneNode(
   // Bind the node to design tokens for any property driven by a Figma variable
   const tokens = transformAppliedTokens(registry, figmaNode);
   Object.assign(penpotNode, dropUnstrokedWidthTokens(tokens, penpotNode));
+
+  // Prototype interactions, their destinations are resolved once the whole page is transformed
+  Object.assign(penpotNode, transformInteractions(figmaNode, penpotNode.type === 'frame'));
 
   return penpotNode;
 }

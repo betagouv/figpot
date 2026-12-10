@@ -3,6 +3,12 @@ import { MappingType } from '@figpot/src/features/document';
 import { FigmaDefinedColor, FigmaDefinedEffectStyle, FigmaDefinedTypography } from '@figpot/src/features/figma';
 import { MainCopies } from '@figpot/src/features/mainCopies';
 import { initializeInstanceSwaps, releaseInstanceSwaps } from '@figpot/src/features/transformers/partials/transformInstanceSwaps';
+import {
+  reportInteractionWarnings,
+  resetInteractionWarnings,
+  resolveInteractions,
+  transformViewerVisibility,
+} from '@figpot/src/features/transformers/partials/transformInteractions';
 import { transformUnboundInstances } from '@figpot/src/features/transformers/partials/transformUnboundInstances';
 import { transformPageNode } from '@figpot/src/features/transformers/transformPageNode';
 import { translateEffectStyleTokens } from '@figpot/src/features/translators/tokens/translateEffectStyleTokens';
@@ -109,6 +115,9 @@ export function transformDocumentNode(
   // We use `GetFileResponse` type instead of the type `DocumentNode` to have the "document" title
 
   cleanFigmaDefects(figmaNode);
+
+  // Unsupported prototype features are summarized at the end of the transformation
+  resetInteractionWarnings();
 
   // Swapped instances are detected by comparing nested instances with the shapes they replace in their near main
   initializeInstanceSwaps(figmaNode.document as unknown as SubcanvasNode, figmaNode.components, remoteComponentSourceFiles, libraryMainCopies);
@@ -237,6 +246,8 @@ export function transformDocumentNode(
 
     const penpotPageNode = transformPageNode(pageRegistry, child);
     transformUnboundInstances(penpotPageNode);
+    resolveInteractions(pageRegistry, penpotPageNode);
+    transformViewerVisibility(pageRegistry, child, penpotPageNode);
 
     return penpotPageNode;
   });
@@ -294,6 +305,7 @@ export function transformDocumentNode(
   }
 
   releaseInstanceSwaps();
+  reportInteractionWarnings();
 
   return {
     name: figmaNode.name,
